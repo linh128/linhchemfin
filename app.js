@@ -212,6 +212,14 @@ const els = {
   txList: document.getElementById("tx-list"),
   cleanupBtn: document.getElementById("cleanup-btn"),
   toast: document.getElementById("toast"),
+  addTxBtn: document.getElementById("add-tx-btn"),
+  txModal: document.getElementById("tx-modal"),
+  txModalBackdrop: document.getElementById("tx-modal-backdrop"),
+  modalClose: document.getElementById("modal-close"),
+  countAll: document.getElementById("count-all"),
+  countIncome: document.getElementById("count-income"),
+  countExpense: document.getElementById("count-expense"),
+  balanceChip: document.getElementById("balance-chip"),
 };
 
 let toastTimer = 0;
@@ -233,10 +241,12 @@ function showError(el, message) {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   const dark = theme === "dark";
-  els.themeToggle.textContent = dark ? "Sáng" : "Tối";
-  els.themeToggle.setAttribute("aria-label", dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối");
+  const label = dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
+  document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
+    btn.setAttribute("aria-label", label);
+  });
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", dark ? "#152226" : "#d7efe6");
+  if (meta) meta.setAttribute("content", dark ? "#0E1814" : "#DDF0E8");
 }
 
 function initTheme() {
@@ -249,11 +259,23 @@ function initTheme() {
   applyTheme(prefersDark ? "dark" : "light");
 }
 
-els.themeToggle.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem(THEME_KEY, next);
-  applyTheme(next);
+document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  });
 });
+
+function openTxModal() {
+  els.txModal.hidden = false;
+  document.body.classList.add("modal-open");
+}
+
+function closeTxModal() {
+  els.txModal.hidden = true;
+  document.body.classList.remove("modal-open");
+}
 
 function showScreen(name) {
   els.authLoading.hidden = name !== "loading";
@@ -282,7 +304,6 @@ function resetForm(keepType) {
   editingCreatedAt = null;
   els.formTitle.textContent = "Thêm giao dịch";
   els.txSubmit.textContent = "Thêm";
-  els.cancelEdit.hidden = true;
   els.tabExpense.disabled = false;
   els.tabIncome.disabled = false;
   if (!keepType) setFormType("expense");
@@ -506,8 +527,38 @@ els.txNote.addEventListener("input", () => {
   els.noteCount.textContent = String(els.txNote.value.length);
 });
 
-els.cancelEdit.addEventListener("click", () => {
+function dismissTxModal() {
   resetForm(true);
+  closeTxModal();
+}
+
+els.cancelEdit.addEventListener("click", () => {
+  dismissTxModal();
+});
+
+els.modalClose.addEventListener("click", () => {
+  dismissTxModal();
+});
+
+els.txModalBackdrop.addEventListener("click", () => {
+  dismissTxModal();
+});
+
+els.addTxBtn.addEventListener("click", () => {
+  resetForm(false);
+  openTxModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !els.txModal.hidden) dismissTxModal();
+});
+
+document.querySelectorAll(".quick-amt").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const add = Number(btn.dataset.quick) || 0;
+    const next = Math.min(AMOUNT_MAX, digitsToInt(els.txAmount.value) + add);
+    els.txAmount.value = formatAmountInput(String(next));
+  });
 });
 
 function validateForm() {
@@ -554,6 +605,7 @@ els.txForm.addEventListener("submit", async (e) => {
     await saveTransaction(payload);
     showToast(editingId ? "Đã lưu thay đổi." : "Đã thêm giao dịch.");
     resetForm(true);
+    closeTxModal();
   } catch (err) {
     console.error(err);
     showError(els.formError, firestoreErrorMessage(err));
@@ -570,7 +622,6 @@ function beginEdit(item) {
   els.tabIncome.disabled = true;
   els.formTitle.textContent = "Sửa giao dịch";
   els.txSubmit.textContent = "Lưu";
-  els.cancelEdit.hidden = false;
   els.txDate.min = cutoffString();
   els.txDate.max = todayString();
   els.txDate.value = item.date;
@@ -579,7 +630,7 @@ function beginEdit(item) {
   els.txNote.value = item.note || "";
   els.noteCount.textContent = String(els.txNote.value.length);
   showError(els.formError, "");
-  els.txForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  openTxModal();
 }
 
 /* ============================================================
@@ -618,11 +669,19 @@ function renderSummary() {
   }
 
   const balance = income - expense;
+  const nIncome = list.filter((t) => t.type === "income").length;
+  const nExpense = list.filter((t) => t.type === "expense").length;
   els.sumIncome.textContent = formatVND(income);
   els.sumExpense.textContent = formatVND(expense);
   els.sumBalance.textContent = formatVND(balance);
   els.sumBalanceCard.classList.toggle("is-positive", balance >= 0);
   els.sumBalanceCard.classList.toggle("is-negative", balance < 0);
+  els.balanceChip.textContent = balance < 0 ? "Chi vượt thu" : "Còn dư";
+  els.balanceChip.classList.toggle("is-positive", balance >= 0);
+  els.balanceChip.classList.toggle("is-negative", balance < 0);
+  els.countAll.textContent = String(list.length);
+  els.countIncome.textContent = String(nIncome);
+  els.countExpense.textContent = String(nExpense);
   els.sumLinh.textContent = formatVND(byWho.Linh);
   els.sumChem.textContent = formatVND(byWho.Chem);
   els.sumBoth.textContent = formatVND(byWho["Hai Đứa"]);
@@ -652,50 +711,70 @@ function renderList() {
   els.listEmpty.hidden = true;
 
   for (const item of items) {
+    const isExpense = item.type === "expense";
     const li = document.createElement("li");
     li.className = "tx-item";
+
+    const icon = document.createElement("div");
+    icon.className = `tx-icon ${isExpense ? "is-expense" : "is-income"}`;
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = isExpense
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"></path></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M16 17H7V8"></path></svg>';
+
+    const body = document.createElement("div");
+    body.className = "tx-body";
+
+    const title = document.createElement("div");
+    title.className = "tx-title";
+    title.textContent = item.note || (isExpense ? item.who || "Khoản chi" : "Khoản thu");
 
     const meta = document.createElement("div");
     meta.className = "tx-meta";
 
     const dateEl = document.createElement("span");
     dateEl.textContent = formatDisplayDate(item.date);
+    meta.append(dateEl);
 
-    const whoEl = document.createElement("span");
-    whoEl.className = "tx-who";
-    whoEl.textContent = item.type === "income" ? "Khoản thu" : item.who || "";
+    if (isExpense && item.who) {
+      const whoEl = document.createElement("span");
+      whoEl.className =
+        "who-badge " +
+        (item.who === "Hai Đứa" ? "who-duo" : item.who === "Linh" ? "who-linh" : "who-chem");
+      whoEl.textContent = item.who;
+      meta.append(whoEl);
+    }
 
-    meta.append(dateEl, whoEl);
+    body.append(title, meta);
+
+    const side = document.createElement("div");
+    side.className = "tx-side";
 
     const amountEl = document.createElement("div");
-    amountEl.className = `tx-amount ${item.type === "income" ? "is-income" : "is-expense"}`;
-    const sign = item.type === "income" ? "+" : "−";
+    amountEl.className = `tx-amount ${isExpense ? "is-expense" : "is-income"}`;
+    const sign = isExpense ? "−" : "+";
     amountEl.textContent = `${sign}${formatVND(item.amount)}`;
-
-    li.append(meta, amountEl);
-
-    if (item.note) {
-      const noteEl = document.createElement("p");
-      noteEl.className = "tx-note";
-      noteEl.textContent = item.note;
-      li.append(noteEl);
-    }
 
     const actions = document.createElement("div");
     actions.className = "tx-actions";
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.textContent = "Sửa";
+    editBtn.setAttribute("aria-label", "Sửa giao dịch");
+    editBtn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>';
     editBtn.addEventListener("click", () => beginEdit(item));
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.textContent = "Xóa";
+    delBtn.setAttribute("aria-label", "Xóa giao dịch");
+    delBtn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"></path></svg>';
     delBtn.addEventListener("click", () => confirmDelete(item));
 
     actions.append(editBtn, delBtn);
-    li.append(actions);
+    side.append(amountEl, actions);
+    li.append(icon, body, side);
     els.txList.append(li);
   }
 }
@@ -710,7 +789,7 @@ async function confirmDelete(item) {
   if (!ok) return;
   try {
     await deleteDoc(doc(db, "transactions", item.id));
-    if (editingId === item.id) resetForm(true);
+    if (editingId === item.id) dismissTxModal();
     showToast("Đã xóa giao dịch.");
   } catch (err) {
     console.error(err);
