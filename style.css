@@ -307,6 +307,276 @@
   --chip-pos: #9ccaf5;
 }
 
+/* ============================================================
+ * THÚ CƯNG TRANG TRÍ (capybara, hải cẩu, mèo) + nền dấu chân
+ * ============================================================ */
+
+/* Dấu chân mèo mờ trên nền, nhuộm theo màu chủ đạo */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--primary) 9%, transparent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='black'%3E%3Cg transform='translate(36 40) rotate(-18)'%3E%3Cellipse cx='0' cy='7' rx='10' ry='8'/%3E%3Ccircle cx='-10' cy='-6' r='4'/%3E%3Ccircle cx='-3.5' cy='-12' r='4'/%3E%3Ccircle cx='4' cy='-12' r='4'/%3E%3Ccircle cx='11' cy='-5' r='4'/%3E%3C/g%3E%3Cg transform='translate(128 126) rotate(24)'%3E%3Cellipse cx='0' cy='7' rx='10' ry='8'/%3E%3Ccircle cx='-10' cy='-6' r='4'/%3E%3Ccircle cx='-3.5' cy='-12' r='4'/%3E%3Ccircle cx='4' cy='-12' r='4'/%3E%3Ccircle cx='11' cy='-5' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")
+    repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='black'%3E%3Cg transform='translate(36 40) rotate(-18)'%3E%3Cellipse cx='0' cy='7' rx='10' ry='8'/%3E%3Ccircle cx='-10' cy='-6' r='4'/%3E%3Ccircle cx='-3.5' cy='-12' r='4'/%3E%3Ccircle cx='4' cy='-12' r='4'/%3E%3Ccircle cx='11' cy='-5' r='4'/%3E%3C/g%3E%3Cg transform='translate(128 126) rotate(24)'%3E%3Cellipse cx='0' cy='7' rx='10' ry='8'/%3E%3Ccircle cx='-10' cy='-6' r='4'/%3E%3Ccircle cx='-3.5' cy='-12' r='4'/%3E%3Ccircle cx='4' cy='-12' r='4'/%3E%3Ccircle cx='11' cy='-5' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")
+    repeat;
+}
+
+.critter {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.critter-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Chỉ các phần có animation mới xoay/nhún quanh chính nó */
+.critter-eye,
+.capy-orange,
+.capy-ear,
+.seal-body,
+.seal-flipper,
+.cat-ear {
+  transform-box: fill-box;
+}
+
+/* Chớp mắt */
+.critter-eye {
+  transform-origin: center;
+  animation: critter-blink 4.6s infinite;
+}
+
+.seal .critter-eye {
+  animation-delay: 1.3s;
+}
+
+.cat .critter-eye {
+  animation-delay: 2.4s;
+}
+
+@keyframes critter-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+/* Capybara: quýt nhún, tai vẫy */
+.capy-orange {
+  transform-origin: center bottom;
+  animation: capy-orange 2.8s ease-in-out infinite;
+}
+
+@keyframes capy-orange {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-3px) rotate(-6deg); }
+}
+
+.capy-ear {
+  transform-origin: center bottom;
+  animation: capy-ear 5s ease-in-out infinite;
+}
+
+@keyframes capy-ear {
+  0%, 86%, 100% { transform: rotate(0); }
+  90% { transform: rotate(-18deg); }
+  94% { transform: rotate(8deg); }
+}
+
+/* Hải cẩu: thở + vẫy vây */
+.seal-body {
+  transform-origin: center bottom;
+  animation: seal-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes seal-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.06); }
+}
+
+.seal-flipper {
+  transform-origin: 15% 50%;
+  animation: seal-wave 2.6s ease-in-out infinite;
+}
+
+@keyframes seal-wave {
+  0%, 60%, 100% { transform: rotate(15deg); }
+  70% { transform: rotate(-20deg); }
+  80% { transform: rotate(18deg); }
+  90% { transform: rotate(-12deg); }
+}
+
+/* Mèo: giật tai */
+.cat-ear {
+  transform-origin: center bottom;
+}
+
+.cat-ear-l {
+  animation: cat-ear-l 6s ease-in-out infinite;
+}
+
+.cat-ear-r {
+  animation: cat-ear-r 6s ease-in-out 3s infinite;
+}
+
+@keyframes cat-ear-l {
+  0%, 88%, 100% { transform: rotate(0); }
+  91% { transform: rotate(-14deg); }
+  94% { transform: rotate(4deg); }
+}
+
+@keyframes cat-ear-r {
+  0%, 88%, 100% { transform: rotate(0); }
+  91% { transform: rotate(14deg); }
+  94% { transform: rotate(-4deg); }
+}
+
+/* Lần đầu xuất hiện: bật nhẹ lên */
+.critter[data-mounted] {
+  animation: critter-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+@keyframes critter-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- Vị trí --- */
+
+/* Màn đăng nhập: capybara ngồi trên mép thẻ, mèo ló đầu, hải cẩu nằm dưới */
+.login-card {
+  position: relative;
+  margin-top: 64px;
+}
+
+.critter-login-capy {
+  position: absolute;
+  left: 18px;
+  bottom: calc(100% - 10px);
+  width: 118px;
+}
+
+.critter-login-cat {
+  position: absolute;
+  right: 26px;
+  bottom: calc(100% - 8px);
+  width: 66px;
+}
+
+.critter-login-seal {
+  width: 120px;
+  margin-top: -4px;
+}
+
+/* Thẻ Số dư: capybara ngồi góc phải */
+.hero-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-card > :not(.critter) {
+  position: relative;
+  z-index: 1;
+}
+
+.critter-hero {
+  position: absolute;
+  right: 10px;
+  bottom: -8px;
+  width: 112px;
+}
+
+@media (max-width: 380px) {
+  .critter-hero {
+    width: 88px;
+  }
+}
+
+/* Mèo ngồi trên nút Thêm */
+.list-head {
+  margin-top: 14px;
+}
+
+#add-tx-btn {
+  position: relative;
+}
+
+.critter-peek {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 9px);
+  width: 52px;
+  margin-left: -26px;
+}
+
+/* Danh sách trống: hải cẩu */
+.empty-card p {
+  margin: 0;
+}
+
+.critter-empty {
+  width: 130px;
+  margin: 0 auto 10px;
+}
+
+/* Cuối trang (mobile): hải cẩu nhỏ */
+.critter-footer {
+  width: 86px;
+  margin-bottom: -6px;
+}
+
+/* Cột trái desktop: hải cẩu + bong bóng lời nhắn (ẩn trên mobile) */
+.side-deco {
+  display: none;
+}
+
+.side-deco-bubble {
+  position: relative;
+  margin-left: 20px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  animation: bubble-float 3.2s ease-in-out infinite;
+}
+
+.side-deco-bubble::after {
+  content: "";
+  position: absolute;
+  left: 30px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+@keyframes bubble-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.critter-side {
+  width: 170px;
+}
+
 /* Chuyển màu mượt khi đổi theme / bảng màu */
 .theme-switching,
 .theme-switching *,
@@ -1716,7 +1986,7 @@ textarea {
       "month   list"
       "summary list"
       "who     list"
-      ".       list";
+      "deco    list";
     column-gap: 28px;
     row-gap: 18px;
     padding: 28px 32px 24px;
@@ -1726,6 +1996,27 @@ textarea {
   .month-switcher { grid-area: month; }
   .summary { grid-area: summary; }
   .who-section { grid-area: who; }
+
+  /* Vùng trống dưới cột trái: hải cẩu + lời nhắn (chỉ hiện khi màn đủ cao, xem media bên dưới) */
+  .side-deco {
+    grid-area: deco;
+    align-self: stretch;
+    min-height: 0;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding-left: 24px;
+    gap: 6px;
+  }
+
+  .critter-footer {
+    display: none;
+  }
+
+  .list-head {
+    margin-top: 0;
+  }
 
   /* Cột trái */
   .month-switcher {
@@ -1941,6 +2232,12 @@ textarea {
   }
 }
 
+@media (min-width: 1024px) and (min-height: 860px) {
+  .side-deco {
+    display: flex;
+  }
+}
+
 /* Desktop đủ cao (16:9): khóa khung theo chiều cao màn hình,
  * cột trái đứng yên, chỉ danh sách giao dịch cuộn. */
 @media (min-width: 1024px) and (min-height: 600px) {
@@ -1961,7 +2258,6 @@ textarea {
 
   .list-section {
     min-height: 0;
-    overflow: hidden;
   }
 
   .tx-list {

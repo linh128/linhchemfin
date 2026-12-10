@@ -217,6 +217,7 @@ const els = {
   txSubmit: document.getElementById("tx-submit"),
   listLoading: document.getElementById("list-loading"),
   listEmpty: document.getElementById("list-empty"),
+  listEmptyText: document.getElementById("list-empty-text"),
   txList: document.getElementById("tx-list"),
   toast: document.getElementById("toast"),
   addTxBtn: document.getElementById("add-tx-btn"),
@@ -1038,7 +1039,7 @@ function renderList() {
 
   if (items.length === 0) {
     els.listEmpty.hidden = false;
-    els.listEmpty.textContent =
+    els.listEmptyText.textContent =
       listFilter === "all"
         ? "Chưa có giao dịch nào trong tháng này"
         : "Không có giao dịch phù hợp";

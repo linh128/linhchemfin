@@ -45,6 +45,8 @@
         <svg class="icon-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
       </button>
       <main class="card login-card">
+        <span class="critter critter-login-capy" data-critter="capy"></span>
+        <span class="critter critter-login-cat" data-critter="cat"></span>
         <div class="brand-mark" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h12v3"></path><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"></path><circle cx="16" cy="14" r="1.2" fill="currentColor" stroke="none"></circle></svg>
         </div>
@@ -62,6 +64,7 @@
           <p id="login-error" class="error" hidden></p>
         </form>
       </main>
+      <span class="critter critter-login-seal" data-critter="seal"></span>
     </div>
 
     <div id="app" hidden>
@@ -135,6 +138,7 @@
             </div>
             <p id="sum-balance" class="hero-amount">0 ₫</p>
             <p class="hero-meta">Từ <span id="count-all">0</span> giao dịch trong tháng</p>
+            <span class="critter critter-hero" data-critter="capy"></span>
           </article>
 
           <div class="summary-grid">
@@ -187,6 +191,7 @@
             <button type="button" id="add-tx-btn" class="btn btn-primary btn-add">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
               Thêm
+              <span class="critter critter-peek" data-critter="cat"></span>
             </button>
           </div>
 
@@ -200,12 +205,21 @@
             <div class="spinner" aria-hidden="true"></div>
             <p>Đang tải giao dịch…</p>
           </div>
-          <p id="list-empty" class="empty empty-card" hidden>Chưa có giao dịch nào trong tháng này</p>
+          <div id="list-empty" class="empty empty-card" hidden>
+            <span class="critter critter-empty" data-critter="seal"></span>
+            <p id="list-empty-text">Chưa có giao dịch nào trong tháng này</p>
+          </div>
           <ul id="tx-list" class="tx-list"></ul>
         </section>
+
+        <div class="side-deco" aria-hidden="true">
+          <div class="side-deco-bubble">Chi tiêu vừa phải nha~</div>
+          <span class="critter critter-side" data-critter="seal"></span>
+        </div>
       </main>
 
       <footer class="footer">
+        <span class="critter critter-footer" data-critter="seal"></span>
         <p>Ứng dụng chỉ giữ dữ liệu 60 ngày gần nhất.</p>
       </footer>
     </div>
@@ -316,6 +330,7 @@
       </div>
     </div>
 
+    <script type="module" src="critters.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>
