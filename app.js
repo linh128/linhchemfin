@@ -46,6 +46,16 @@ const NOTE_MAX = 300;
 const AMOUNT_MAX = 9_999_999_999; // rules: amount < 10_000_000_000
 const WHO_VALUES = ["Linh", "Chem", "Hai Đứa"];
 const THEME_KEY = "thuchi-theme";
+const PALETTE_KEY = "thuchi-palette";
+// Bảng màu pastel; màu thật nằm trong style.css ([data-palette="..."]).
+// swatch: màu xem trước [chính, nhấn, nền].
+const PALETTES = [
+  { id: "mint", name: "Bạc hà", swatch: ["#2f7d61", "#6fd3a8", "#ddf0e8"] },
+  { id: "sakura", name: "Anh đào", swatch: ["#b84a70", "#f4a6c1", "#f8e1e9"] },
+  { id: "lavender", name: "Oải hương", swatch: ["#6b5bb5", "#c3b8f5", "#e6e1f7"] },
+  { id: "peach", name: "Đào cam", swatch: ["#b8562f", "#f6b896", "#fbe6d8"] },
+  { id: "sky", name: "Bầu trời", swatch: ["#3a74b0", "#9ccaf5", "#dceaf7"] },
+];
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
@@ -178,10 +188,9 @@ const els = {
   loginScreen: document.getElementById("login-screen"),
   app: document.getElementById("app"),
   loginForm: document.getElementById("login-form"),
-  password: document.getElementById("password"),
-  togglePassword: document.getElementById("toggle-password"),
+  pinWrap: document.getElementById("pin-wrap"),
+  pinBoxes: Array.from(document.querySelectorAll("#pin-wrap .pin-box")),
   loginError: document.getElementById("login-error"),
-  loginSubmit: document.getElementById("login-submit"),
   logoutBtn: document.getElementById("logout-btn"),
   themeToggle: document.getElementById("theme-toggle"),
   monthLabel: document.getElementById("month-label"),
@@ -193,7 +202,6 @@ const els = {
   sumBalanceCard: document.getElementById("sum-balance-card"),
   sumLinh: document.getElementById("sum-linh"),
   sumChem: document.getElementById("sum-chem"),
-  sumBoth: document.getElementById("sum-both"),
   formTitle: document.getElementById("form-title"),
   cancelEdit: document.getElementById("cancel-edit"),
   tabExpense: document.getElementById("tab-expense"),
@@ -210,7 +218,6 @@ const els = {
   listLoading: document.getElementById("list-loading"),
   listEmpty: document.getElementById("list-empty"),
   txList: document.getElementById("tx-list"),
-  cleanupBtn: document.getElementById("cleanup-btn"),
   toast: document.getElementById("toast"),
   addTxBtn: document.getElementById("add-tx-btn"),
   txModal: document.getElementById("tx-modal"),
@@ -220,22 +227,54 @@ const els = {
   countIncome: document.getElementById("count-income"),
   countExpense: document.getElementById("count-expense"),
   balanceChip: document.getElementById("balance-chip"),
+  paletteMenu: document.getElementById("palette-menu"),
+  paletteBtn: document.getElementById("palette-btn"),
+  palettePanel: document.getElementById("palette-panel"),
+  paletteList: document.getElementById("palette-list"),
+  paletteModes: Array.from(document.querySelectorAll("#palette-panel [data-mode]")),
+  confirmModal: document.getElementById("confirm-modal"),
+  confirmBackdrop: document.getElementById("confirm-backdrop"),
+  confirmTitle: document.getElementById("confirm-title"),
+  confirmMessage: document.getElementById("confirm-message"),
+  confirmCancel: document.getElementById("confirm-cancel"),
+  confirmOk: document.getElementById("confirm-ok"),
 };
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const ANIM_MS = 220;
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, reduceMotion.matches ? 0 : ms));
+}
 
 let toastTimer = 0;
 
 function showToast(message) {
   els.toast.textContent = message;
-  els.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
+  els.toast.classList.remove("is-leaving");
+  // Chạy lại animation vào nếu toast đang hiện
+  els.toast.hidden = true;
+  void els.toast.offsetWidth;
+  els.toast.hidden = false;
+  toastTimer = setTimeout(async () => {
+    els.toast.classList.add("is-leaving");
+    await wait(ANIM_MS);
     els.toast.hidden = true;
+    els.toast.classList.remove("is-leaving");
   }, 2800);
 }
 
 function showError(el, message) {
   el.textContent = message;
   el.hidden = !message;
+}
+
+function syncMetaThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const header = getComputedStyle(document.documentElement).getPropertyValue("--header").trim();
+  if (header) meta.setAttribute("content", header);
 }
 
 function applyTheme(theme) {
@@ -245,11 +284,81 @@ function applyTheme(theme) {
   document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
     btn.setAttribute("aria-label", label);
   });
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", dark ? "#0E1814" : "#DDF0E8");
+  els.paletteModes.forEach((b) => {
+    const on = b.dataset.mode === theme;
+    b.classList.toggle("is-active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  syncMetaThemeColor();
+}
+
+function setTheme(theme) {
+  localStorage.setItem(THEME_KEY, theme);
+  // Chuyển màu mượt khi đổi theme
+  document.documentElement.classList.add("theme-switching");
+  applyTheme(theme);
+  clearTimeout(setTheme._t);
+  setTheme._t = setTimeout(() => document.documentElement.classList.remove("theme-switching"), 450);
+}
+
+function applyPalette(id) {
+  const palette = PALETTES.find((p) => p.id === id) || PALETTES[0];
+  document.documentElement.dataset.palette = palette.id;
+  els.paletteList.querySelectorAll(".palette-opt").forEach((opt) => {
+    const on = opt.dataset.palette === palette.id;
+    opt.classList.toggle("is-active", on);
+    opt.setAttribute("aria-checked", String(on));
+  });
+  syncMetaThemeColor();
+}
+
+function setPalette(id) {
+  localStorage.setItem(PALETTE_KEY, id);
+  document.documentElement.classList.add("theme-switching");
+  applyPalette(id);
+  clearTimeout(setTheme._t);
+  setTheme._t = setTimeout(() => document.documentElement.classList.remove("theme-switching"), 450);
+}
+
+function renderPaletteOptions() {
+  const frag = document.createDocumentFragment();
+  for (const p of PALETTES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "palette-opt";
+    btn.dataset.palette = p.id;
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", "false");
+
+    const sw = document.createElement("span");
+    sw.className = "palette-swatch";
+    sw.setAttribute("aria-hidden", "true");
+    for (const c of p.swatch) {
+      const dot = document.createElement("span");
+      dot.style.background = c;
+      sw.append(dot);
+    }
+
+    const name = document.createElement("span");
+    name.className = "palette-name";
+    name.textContent = p.name;
+
+    const check = document.createElement("span");
+    check.className = "palette-check";
+    check.setAttribute("aria-hidden", "true");
+    check.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+
+    btn.append(sw, name, check);
+    btn.addEventListener("click", () => setPalette(p.id));
+    frag.append(btn);
+  }
+  els.paletteList.replaceChildren(frag);
 }
 
 function initTheme() {
+  renderPaletteOptions();
+  applyPalette(localStorage.getItem(PALETTE_KEY));
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === "light" || saved === "dark") {
     applyTheme(saved);
@@ -261,21 +370,152 @@ function initTheme() {
 
 document.querySelectorAll(".js-theme-toggle").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme(next);
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
 });
 
-function openTxModal() {
-  els.txModal.hidden = false;
+els.paletteModes.forEach((b) => {
+  b.addEventListener("click", () => setTheme(b.dataset.mode));
+});
+
+/* Panel chọn chủ đề (dropdown dưới nút bảng màu) */
+function isPaletteOpen() {
+  return !els.palettePanel.hidden && !els.palettePanel.classList.contains("is-closing");
+}
+
+function openPalettePanel() {
+  clearTimeout(els.palettePanel._closeTimer);
+  els.palettePanel.classList.remove("is-closing");
+  els.palettePanel.hidden = false;
+  els.paletteBtn.setAttribute("aria-expanded", "true");
+  const active = els.paletteList.querySelector(".palette-opt.is-active");
+  requestAnimationFrame(() => (active || els.paletteList.firstElementChild)?.focus());
+}
+
+function closePalettePanel(returnFocus) {
+  if (!isPaletteOpen()) return;
+  els.paletteBtn.setAttribute("aria-expanded", "false");
+  els.palettePanel.classList.add("is-closing");
+  els.palettePanel._closeTimer = setTimeout(
+    () => {
+      els.palettePanel.hidden = true;
+      els.palettePanel.classList.remove("is-closing");
+    },
+    reduceMotion.matches ? 0 : 160
+  );
+  if (returnFocus) els.paletteBtn.focus();
+}
+
+els.paletteBtn.addEventListener("click", () => {
+  if (isPaletteOpen()) closePalettePanel(false);
+  else openPalettePanel();
+});
+
+document.addEventListener("pointerdown", (e) => {
+  if (isPaletteOpen() && !els.paletteMenu.contains(e.target)) closePalettePanel(false);
+});
+
+els.palettePanel.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.stopPropagation();
+    closePalettePanel(true);
+    return;
+  }
+  // Mũi tên lên/xuống để di chuyển giữa các bảng màu
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const opts = Array.from(els.paletteList.querySelectorAll(".palette-opt"));
+  const i = opts.indexOf(document.activeElement);
+  if (i === -1) return;
+  e.preventDefault();
+  const next = opts[(i + (e.key === "ArrowDown" ? 1 : opts.length - 1)) % opts.length];
+  next.focus();
+});
+
+function isModalOpen(modal) {
+  return !modal.hidden && !modal.classList.contains("is-closing");
+}
+
+function openModal(modal) {
+  clearTimeout(modal._closeTimer);
+  modal.classList.remove("is-closing");
+  modal.hidden = false;
   document.body.classList.add("modal-open");
 }
 
-function closeTxModal() {
-  els.txModal.hidden = true;
-  document.body.classList.remove("modal-open");
+function closeModal(modal) {
+  if (!isModalOpen(modal)) return;
+  modal.classList.add("is-closing");
+  modal._closeTimer = setTimeout(
+    () => {
+      modal.hidden = true;
+      modal.classList.remove("is-closing");
+      if (!document.querySelector(".modal:not([hidden])")) {
+        document.body.classList.remove("modal-open");
+      }
+    },
+    reduceMotion.matches ? 0 : ANIM_MS
+  );
 }
+
+function openTxModal() {
+  openModal(els.txModal);
+}
+
+function closeTxModal() {
+  closeModal(els.txModal);
+}
+
+/* Popup xác nhận thay cho window.confirm.
+ * action (tuỳ chọn): hàm async chạy khi bấm xác nhận; nút hiện spinner trong lúc chờ.
+ * Trả về true nếu người dùng xác nhận. */
+let confirmState = null;
+
+function showConfirm({ title, message, okText = "Xóa", action } = {}) {
+  if (confirmState) finishConfirm(false);
+  els.confirmTitle.textContent = title || "Bạn chắc chứ?";
+  els.confirmMessage.textContent = message || "";
+  els.confirmOk.querySelector(".btn-label").textContent = okText;
+  setConfirmBusy(false);
+  return new Promise((resolve) => {
+    confirmState = { resolve, action, returnFocus: document.activeElement };
+    openModal(els.confirmModal);
+    requestAnimationFrame(() => els.confirmCancel.focus());
+  });
+}
+
+function setConfirmBusy(busy) {
+  els.confirmOk.classList.toggle("is-loading", busy);
+  els.confirmOk.disabled = busy;
+  els.confirmCancel.disabled = busy;
+}
+
+function finishConfirm(result) {
+  if (!confirmState) return;
+  const { resolve, returnFocus } = confirmState;
+  confirmState = null;
+  closeModal(els.confirmModal);
+  if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+  resolve(result);
+}
+
+els.confirmOk.addEventListener("click", async () => {
+  if (!confirmState || els.confirmOk.disabled) return;
+  const { action } = confirmState;
+  if (action) {
+    setConfirmBusy(true);
+    try {
+      await action();
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+  finishConfirm(true);
+});
+
+els.confirmCancel.addEventListener("click", () => finishConfirm(false));
+els.confirmBackdrop.addEventListener("click", () => {
+  if (!els.confirmOk.disabled) finishConfirm(false);
+});
 
 function showScreen(name) {
   els.authLoading.hidden = name !== "loading";
@@ -357,31 +597,116 @@ function shiftMonth(delta) {
  * XÁC THỰC
  * ============================================================ */
 
-els.togglePassword.addEventListener("click", () => {
-  const hidden = els.password.type === "password";
-  els.password.type = hidden ? "text" : "password";
-  els.togglePassword.textContent = hidden ? "Ẩn" : "Hiện";
-  els.togglePassword.setAttribute("aria-pressed", String(hidden));
-  els.togglePassword.setAttribute("aria-label", hidden ? "Ẩn mật khẩu" : "Hiện mật khẩu");
-});
+const PIN_LENGTH = els.pinBoxes.length;
+let loggingIn = false;
 
-els.loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  showError(els.loginError, "");
-  const password = els.password.value;
-  if (!password) {
-    showError(els.loginError, "Vui lòng nhập mật khẩu.");
-    return;
+function pinValue() {
+  return els.pinBoxes.map((b) => b.value).join("");
+}
+
+function clearPin() {
+  els.pinBoxes.forEach((b) => {
+    b.value = "";
+  });
+  els.pinBoxes[0].focus();
+}
+
+function setPinDisabled(disabled) {
+  els.pinBoxes.forEach((b) => {
+    b.disabled = disabled;
+  });
+}
+
+// Điền chuỗi số bắt đầu từ ô `start`, trả về index ô kế tiếp.
+function fillPinFrom(start, digits) {
+  let i = start;
+  for (const d of digits) {
+    if (i >= PIN_LENGTH) break;
+    els.pinBoxes[i].value = d;
+    i += 1;
   }
-  els.loginSubmit.disabled = true;
+  return i;
+}
+
+async function tryLogin() {
+  const password = pinValue();
+  if (loggingIn || password.length !== PIN_LENGTH) return;
+  loggingIn = true;
+  showError(els.loginError, "");
+  setPinDisabled(true);
   try {
     await signInWithEmailAndPassword(auth, LOGIN_EMAIL, password);
   } catch (err) {
     console.error(err);
     showError(els.loginError, authErrorMessage(err));
+    els.pinWrap.classList.remove("is-error");
+    void els.pinWrap.offsetWidth; // restart animation
+    els.pinWrap.classList.add("is-error");
+    setPinDisabled(false);
+    clearPin();
   } finally {
-    els.loginSubmit.disabled = false;
+    loggingIn = false;
   }
+}
+
+els.pinBoxes.forEach((box, idx) => {
+  box.addEventListener("beforeinput", (e) => {
+    // Chặn mọi ký tự không phải số
+    if (e.data && /\D/.test(e.data)) e.preventDefault();
+  });
+
+  box.addEventListener("input", () => {
+    const digits = box.value.replace(/\D/g, "");
+    if (!digits) {
+      box.value = "";
+      return;
+    }
+    const next = fillPinFrom(idx, digits);
+    if (next < PIN_LENGTH) els.pinBoxes[next].focus();
+    else els.pinBoxes[PIN_LENGTH - 1].focus();
+    if (els.loginError.textContent) showError(els.loginError, "");
+    tryLogin();
+  });
+
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace") {
+      if (box.value) {
+        box.value = "";
+      } else if (idx > 0) {
+        els.pinBoxes[idx - 1].value = "";
+        els.pinBoxes[idx - 1].focus();
+      }
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft" && idx > 0) {
+      els.pinBoxes[idx - 1].focus();
+      e.preventDefault();
+    } else if (e.key === "ArrowRight" && idx < PIN_LENGTH - 1) {
+      els.pinBoxes[idx + 1].focus();
+      e.preventDefault();
+    } else if (e.key.length === 1 && !/\d/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+    }
+  });
+
+  box.addEventListener("paste", (e) => {
+    e.preventDefault();
+    const digits = (e.clipboardData?.getData("text") || "").replace(/\D/g, "");
+    if (!digits) return;
+    const next = fillPinFrom(idx, digits);
+    els.pinBoxes[Math.min(next, PIN_LENGTH - 1)].focus();
+    tryLogin();
+  });
+
+  box.addEventListener("focus", () => box.select());
+});
+
+els.pinWrap.addEventListener("animationend", () => {
+  els.pinWrap.classList.remove("is-error");
+});
+
+els.loginForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  tryLogin();
 });
 
 els.logoutBtn.addEventListener("click", async () => {
@@ -404,6 +729,8 @@ onAuthStateChanged(auth, (user) => {
   } else {
     stopApp();
     showScreen("login");
+    setPinDisabled(false);
+    clearPin();
   }
 });
 
@@ -527,9 +854,11 @@ els.txNote.addEventListener("input", () => {
   els.noteCount.textContent = String(els.txNote.value.length);
 });
 
-function dismissTxModal() {
-  resetForm(true);
+async function dismissTxModal() {
   closeTxModal();
+  await wait(ANIM_MS + 20);
+  // Reset sau khi đóng xong để nội dung không nhảy trong lúc animation
+  if (els.txModal.hidden) resetForm(true);
 }
 
 els.cancelEdit.addEventListener("click", () => {
@@ -550,7 +879,12 @@ els.addTxBtn.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !els.txModal.hidden) dismissTxModal();
+  if (e.key !== "Escape") return;
+  if (isModalOpen(els.confirmModal)) {
+    if (!els.confirmOk.disabled) finishConfirm(false);
+  } else if (isModalOpen(els.txModal)) {
+    dismissTxModal();
+  }
 });
 
 document.querySelectorAll(".quick-amt").forEach((btn) => {
@@ -604,8 +938,7 @@ els.txForm.addEventListener("submit", async (e) => {
   try {
     await saveTransaction(payload);
     showToast(editingId ? "Đã lưu thay đổi." : "Đã thêm giao dịch.");
-    resetForm(true);
-    closeTxModal();
+    dismissTxModal();
   } catch (err) {
     console.error(err);
     showError(els.formError, firestoreErrorMessage(err));
@@ -682,9 +1015,13 @@ function renderSummary() {
   els.countAll.textContent = String(list.length);
   els.countIncome.textContent = String(nIncome);
   els.countExpense.textContent = String(nExpense);
-  els.sumLinh.textContent = formatVND(byWho.Linh);
-  els.sumChem.textContent = formatVND(byWho.Chem);
-  els.sumBoth.textContent = formatVND(byWho["Hai Đứa"]);
+  // Chi "Hai Đứa" chia đôi cho Linh và Chem, chi riêng cộng dồn vào từng người.
+  const half = byWho["Hai Đứa"] / 2;
+  const whoTotal = byWho.Linh + byWho.Chem + byWho["Hai Đứa"];
+  const linhShare = Math.round(byWho.Linh + half);
+  const chemShare = whoTotal - linhShare; // tránh lệch 1đ khi số lẻ
+  els.sumLinh.textContent = formatVND(linhShare);
+  els.sumChem.textContent = formatVND(chemShare);
 }
 
 function renderList() {
@@ -728,6 +1065,7 @@ function renderList() {
     const title = document.createElement("div");
     title.className = "tx-title";
     title.textContent = item.note || (isExpense ? item.who || "Khoản chi" : "Khoản thu");
+    title.title = title.textContent;
 
     const meta = document.createElement("div");
     meta.className = "tx-meta";
@@ -770,7 +1108,7 @@ function renderList() {
     delBtn.setAttribute("aria-label", "Xóa giao dịch");
     delBtn.innerHTML =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"></path></svg>';
-    delBtn.addEventListener("click", () => confirmDelete(item));
+    delBtn.addEventListener("click", () => confirmDelete(item, li));
 
     actions.append(editBtn, delBtn);
     side.append(amountEl, actions);
@@ -784,15 +1122,26 @@ function renderAll() {
   renderList();
 }
 
-async function confirmDelete(item) {
-  const ok = window.confirm("Xóa giao dịch này? Thao tác không hoàn tác được.");
+async function confirmDelete(item, li) {
+  const label = item.note || formatVND(item.amount);
+  const ok = await showConfirm({
+    title: "Xóa giao dịch?",
+    message: `“${label}” sẽ bị xóa vĩnh viễn. Thao tác không hoàn tác được.`,
+    okText: "Xóa",
+  });
   if (!ok) return;
+  // Cho dòng mờ dần trước, vì snapshot Firestore sẽ render lại danh sách ngay khi xóa
+  if (li && document.contains(li)) {
+    li.classList.add("is-removing");
+    await wait(320);
+  }
   try {
     await deleteDoc(doc(db, "transactions", item.id));
     if (editingId === item.id) dismissTxModal();
     showToast("Đã xóa giao dịch.");
   } catch (err) {
     console.error(err);
+    if (li) li.classList.remove("is-removing");
     showToast(firestoreErrorMessage(err));
   }
 }
@@ -810,23 +1159,6 @@ document.querySelectorAll(".chip").forEach((chip) => {
     document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-active", c === chip));
     renderList();
   });
-});
-
-els.cleanupBtn.addEventListener("click", async () => {
-  const ok = window.confirm(
-    "Xóa mọi giao dịch cũ hơn 60 ngày? Thao tác không hoàn tác được."
-  );
-  if (!ok) return;
-  els.cleanupBtn.disabled = true;
-  try {
-    const n = await deleteOlderThanCutoff();
-    showToast(n === 0 ? "Không có dữ liệu cũ để xóa." : `Đã xóa ${n} giao dịch cũ.`);
-  } catch (err) {
-    console.error(err);
-    showToast(firestoreErrorMessage(err));
-  } finally {
-    els.cleanupBtn.disabled = false;
-  }
 });
 
 /* Khởi tạo giao diện (auth loading đã hiện sẵn trong HTML) */
