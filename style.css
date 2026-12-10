@@ -1020,8 +1020,19 @@ textarea {
 }
 
 #logout-btn {
-  color: var(--text);
-  font-weight: 500;
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+[data-theme="dark"] #logout-btn {
+  color: #2a0e0e;
+}
+
+#logout-btn:hover {
+  background: color-mix(in srgb, var(--danger) 85%, #000);
+  border-color: color-mix(in srgb, var(--danger) 85%, #000);
 }
 
 .icon-btn {
@@ -1088,7 +1099,7 @@ textarea {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
 }
 
 /* Panel chọn chủ đề */
